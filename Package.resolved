@@ -104,8 +104,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/govuk-one-login/mobile-ios-networking.git",
       "state" : {
-        "revision" : "dc8acafcc47c4a18dcae8ec5a53bb26526b4b691",
-        "version" : "4.4.1"
+        "revision" : "47c3769c06494649fa09733ede0b2feccc4b71b5",
+        "version" : "4.7.0"
+      }
+    },
+    {
+      "identity" : "mobile-ios-utilities",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/govuk-one-login/mobile-ios-utilities",
+      "state" : {
+        "revision" : "677befeb0f0e0cfd5f9edc026d5e245668ec6c72",
+        "version" : "2.0.2"
       }
     },
     {
