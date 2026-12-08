@@ -1,5 +1,5 @@
-@testable import HTTPLogging
 import GDSLogging
+@testable import HTTPLogging
 import MockNetworking
 @testable import Networking
 import XCTest
