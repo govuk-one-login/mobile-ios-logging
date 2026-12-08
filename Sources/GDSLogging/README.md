@@ -1,4 +1,4 @@
-# Logging
+# GDSLogging
 
 A general purpose interface for logging fire-and-forget events for analytics purposes.
 
@@ -6,7 +6,7 @@ Example implementations for the interfaces in this module can be found in the [H
 
 ## Installation
 
-To use Logging in a project using Swift Package Manager:
+To use GDSLogging in a project using Swift Package Manager:
 
 1. Add the following line to the dependencies in your `Package.swift` file:
 
@@ -14,20 +14,20 @@ To use Logging in a project using Swift Package Manager:
 .package(url: "https://github.com/govuk-one-login/mobile-ios-logging", .upToNextMajor(from: "1.0.0")),
 ```
 
-2. Add `Logging` as a dependency for your target:
+2. Add `GDSLogging` as a dependency for your target:
 
 ```swift
 .target(name: "MyTarget", dependencies: [
-    .product(name: "Logging", package: "mobile-ios-logging"),
+    .product(name: "GDSLogging", package: "mobile-ios-logging"),
     "AnotherModule"
 ]),
 ```
 
-3. Add `import Logging` in your source code.
+3. Add `import GDSLogging` in your source code.
 
 ## Package description
 
-The `Logging` module contains protocols that can be used for a variety of implementation of analytics services.
+The `GDSLogging` module contains protocols that can be used for a variety of implementation of analytics services.
 
 ### Tracking of user action events
 

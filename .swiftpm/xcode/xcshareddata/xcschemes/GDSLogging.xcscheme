@@ -14,9 +14,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "Logging"
-               BuildableName = "Logging"
-               BlueprintName = "Logging"
+               BlueprintIdentifier = "GDSLogging"
+               BuildableName = "GDSLogging"
+               BlueprintName = "GDSLogging"
                ReferencedContainer = "container:">
             </BuildableReference>
          </BuildActionEntry>
@@ -29,7 +29,7 @@
       shouldUseLaunchSchemeArgsEnv = "YES">
       <TestPlans>
          <TestPlanReference
-            reference = "container:.swiftpm/Logging.xctestplan"
+            reference = "container:.swiftpm/GDSLogging.xctestplan"
             default = "YES">
          </TestPlanReference>
       </TestPlans>
@@ -54,9 +54,9 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "Logging"
-            BuildableName = "Logging"
-            BlueprintName = "Logging"
+            BlueprintIdentifier = "GDSLogging"
+            BuildableName = "GDSLogging"
+            BlueprintName = "GDSLogging"
             ReferencedContainer = "container:">
          </BuildableReference>
       </MacroExpansion>
