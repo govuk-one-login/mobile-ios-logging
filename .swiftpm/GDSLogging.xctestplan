@@ -15,8 +15,8 @@
     {
       "target" : {
         "containerPath" : "container:",
-        "identifier" : "LoggingTests",
-        "name" : "LoggingTests"
+        "identifier" : "GDSLoggingTests",
+        "name" : "GDSLoggingTests"
       }
     }
   ],
