@@ -1,6 +1,6 @@
 import FirebaseAnalytics
 
-protocol AnalyticsLogger {
+protocol AnalyticsLogger: SendableMetatype {
     static func logEvent(_ name: String, parameters: [String: Any]?)
     
     static func setAnalyticsCollectionEnabled(_ value: Bool)

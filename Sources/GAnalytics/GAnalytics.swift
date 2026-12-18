@@ -13,7 +13,7 @@ public typealias GAnalyticsV2 = GAnalytics
 public struct GAnalytics: Sendable {
     nonisolated(unsafe) static var analyticsApp: AnalyticsApp.Type = FirebaseApp.self
     public let analyticsPreferenceStore: AnalyticsPreferenceStore
-    nonisolated(unsafe) private let analyticsLogger: AnalyticsLogger.Type
+    private let analyticsLogger: AnalyticsLogger.Type
     private let crashLogger: CrashLogger
     
     /// Additional parameters for the application
