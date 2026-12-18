@@ -63,13 +63,20 @@ extension UserDefaultsPreferenceStoreTests {
 extension UserDefaultsPreferenceStoreTests {
     func testSubscribeToExternalUpdates() async {
         let stream = sut.stream()
+        let received = expectation(description: "Stream emits true")
+
+        // Each write posts its own notification, so the stream may emit an
+        // intermediate `false` before `true`; only the final state matters.
+        let consumer = Task {
+            if await stream.first(where: { $0 }) == true {
+                received.fulfill()
+            }
+        }
 
         defaults.set(true, forKey: "hasAskedForAnalyticsPermissions")
         defaults.set(true, forKey: "hasAcceptedAnalytics")
 
-        // Each write posts its own notification, so the stream may emit an
-        // intermediate `false` before `true`; only the final state matters.
-        let accepted = await stream.first { $0 }
-        XCTAssertEqual(accepted, true)
+        await fulfillment(of: [received], timeout: 3)
+        consumer.cancel()
     }
 }

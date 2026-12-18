@@ -7,9 +7,9 @@ public protocol AnalyticsPreferenceStore: Sendable {
 
 public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
     // UserDefaults is thread-safe, so it is read and written directly.
-    // No lock is held during UserDefaults I/O: it posts didChangeNotification
-    // synchronously on the writing thread, and an observer that calls back
-    // into this store must not find a lock or queue already held.
+    // No lock is held while writing to UserDefaults: it posts
+    // didChangeNotification synchronously on the writing thread, and an
+    // observer that calls back into this store must not find the lock held.
     nonisolated(unsafe) private let defaults: UserDefaults
     // Guarded by `lock`.
     nonisolated(unsafe) private var subscribers = [AsyncStream<Bool>.Continuation]()
@@ -18,7 +18,7 @@ public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
     init(defaults: UserDefaults) {
         self.defaults = defaults
         
-        // Should this be replaces by a key value observation on the
+        // Should this be replaced by a key value observation on the
         // actual value? This fires if an unrelated UserDefaults
         // value is updated.
         // Martin Nygren, December 2026
@@ -46,12 +46,16 @@ public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
     }
     
     @objc private func valueDidChange() {
-        guard let newValue = readValue() else { return }
-        
-        // Yield outside the lock, so a consumer can't re-enter it.
-        let subscribers = lock.withLock { self.subscribers }
-        subscribers.forEach {
-            $0.yield(newValue)
+        // Read and yield under the lock, so notifications from concurrent
+        // writers are handled one at a time and the last value yielded is
+        // read after the last write. This can't re-enter the lock: reading
+        // UserDefaults posts no notifications, and yield only enqueues the
+        // value for the consumer rather than running it inline.
+        lock.withLock {
+            guard let newValue = readValue() else { return }
+            subscribers.forEach {
+                $0.yield(newValue)
+            }
         }
     }
     
