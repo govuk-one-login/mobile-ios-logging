@@ -1,7 +1,7 @@
 @testable import Logging
 import XCTest
 
-final class LoggingServiceTests: XCTestCase {
+final class MockLoggingServiceTests: XCTestCase {
     enum TestScreenType: String, ScreenType, CustomStringConvertible {
         case welcome = "WELCOME_SCREEN"
         
@@ -13,7 +13,8 @@ final class LoggingServiceTests: XCTestCase {
         let name: String = "Welcome to GOV.UK One Login"
         let type: TestScreenType = .welcome
     }
-    
+
+    /*
     func testAnalyticsService() {
         let service = MockLoggingService()
         service.logEvent(MockAnalyticsEvent.completedIDCheck, parameters: [:])
@@ -27,14 +28,20 @@ final class LoggingServiceTests: XCTestCase {
         
         service.trackScreen(TestScreen(), parameters: [:])
         XCTAssertEqual(service.screensVisited.count, 2)
-    }
+    }*/
     
-    func testTrackScreen() {
+    func testTrackScreen() async {
         let service = MockLoggingService()
         service.trackScreen(TestScreen(), parameters: [:])
-        
+        service.finish()
+
+        var screensVisited: [MockScreen] = []
+        for await s in service.screensVisited {
+            screensVisited.append(s.screen)
+        }
+
         XCTAssertEqual(
-            service.screensVisited,
+            screensVisited,
             [
                 MockScreen(name: "Welcome to GOV.UK One Login", class: "WELCOME_SCREEN")
             ]

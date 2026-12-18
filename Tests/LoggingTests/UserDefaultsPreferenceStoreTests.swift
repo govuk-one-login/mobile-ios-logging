@@ -61,25 +61,14 @@ extension UserDefaultsPreferenceStoreTests {
 
 // MARK: - Subscribe to stream
 extension UserDefaultsPreferenceStoreTests {
-    func testSubscribeToExternalUpdates() {
-        let subscriptionExpectation = expectation(description: "Wait for test to subscribe")
-        
-        let resultExpectation = expectation(description: "Wait for result to be sent from stream")
-        resultExpectation.assertForOverFulfill = false
-        
-        Task {
-            subscriptionExpectation.fulfill()
-            
-            for await _ in sut.stream() {
-                resultExpectation.fulfill()
-            }
-        }
-        
-        wait(for: [subscriptionExpectation], timeout: 3)
-        
+    func testSubscribeToExternalUpdates() async {
+        let s = sut.stream()
+
         defaults.set(true, forKey: "hasAskedForAnalyticsPermissions")
         defaults.set(true, forKey: "hasAcceptedAnalytics")
-        
-        wait(for: [resultExpectation], timeout: 3)
+
+        let posted: [Bool] = await s.prefix(2).reduce(into: []) { array, value in array.append(value )}
+
+        XCTAssertEqual(posted, [true, true])
     }
 }

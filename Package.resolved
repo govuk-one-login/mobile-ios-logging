@@ -1,5 +1,5 @@
 {
-  "originHash" : "4c6a03e3e2b11b0cbe9d942884abffaf2f94e223863ff5f5d9b22a0c5cb6f20c",
+  "originHash" : "ba6bc20fc29b2d8cc59b8a39183e443e62da621cb1d0d98738973358a04754f8",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -103,10 +103,10 @@
     {
       "identity" : "mobile-ios-networking",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/govuk-one-login/mobile-ios-networking.git",
+      "location" : "https://github.com/zzcgumn/mobile-ios-networking.git",
       "state" : {
-        "revision" : "47c3769c06494649fa09733ede0b2feccc4b71b5",
-        "version" : "4.7.0"
+        "branch" : "feature/dcmaw-25483-swift-6",
+        "revision" : "b98ef8393ce7d295dae97d355226c778d3d1ae11"
       }
     },
     {

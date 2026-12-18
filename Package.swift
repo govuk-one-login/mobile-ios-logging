@@ -19,8 +19,8 @@ let package = Package(
             exact: "13.3.0"
         ),
         .package(
-            url: "https://github.com/govuk-one-login/mobile-ios-networking.git",
-            from: "4.3.0"
+            url: "https://github.com/zzcgumn/mobile-ios-networking.git",
+            branch: "feature/dcmaw-25483-swift-6"
         )
     ],
     targets: [
