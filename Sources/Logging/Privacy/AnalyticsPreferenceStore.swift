@@ -6,9 +6,14 @@ public protocol AnalyticsPreferenceStore: Sendable {
 }
 
 public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
+    // UserDefaults is thread-safe, so it is read and written directly.
+    // No lock is held during UserDefaults I/O: it posts didChangeNotification
+    // synchronously on the writing thread, and an observer that calls back
+    // into this store must not find a lock or queue already held.
     nonisolated(unsafe) private let defaults: UserDefaults
+    // Guarded by `lock`.
     nonisolated(unsafe) private var subscribers = [AsyncStream<Bool>.Continuation]()
-    private let workQueue = DispatchQueue(label: "user-defaults-preference-store-work-queue")
+    private let lock = NSLock()
     
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -26,8 +31,8 @@ public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
     }
     
     public var hasAcceptedAnalytics: Bool? {
-        get { workQueue.sync { readValue() } }
-        set { workQueue.sync { writeValue(newValue) } }
+        get { readValue() }
+        set { writeValue(newValue) }
     }
     
     public convenience init() {
@@ -35,20 +40,18 @@ public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
     }
     
     public func stream() -> AsyncStream<Bool> {
-        workQueue.sync {
-            AsyncStream { subscriber in
-                subscribers.append(subscriber)
-            }
-        }
+        let (stream, subscriber) = AsyncStream.makeStream(of: Bool.self)
+        lock.withLock { subscribers.append(subscriber) }
+        return stream
     }
     
     @objc private func valueDidChange() {
-        workQueue.async { [weak self] in
-            guard let self, let newValue = self.readValue() else { return }
-            
-            self.subscribers.forEach {
-                $0.yield(newValue)
-            }
+        guard let newValue = readValue() else { return }
+        
+        // Yield outside the lock, so a consumer can't re-enter it.
+        let subscribers = lock.withLock { self.subscribers }
+        subscribers.forEach {
+            $0.yield(newValue)
         }
     }
     

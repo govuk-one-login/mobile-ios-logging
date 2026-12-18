@@ -15,14 +15,9 @@ public struct GAnalytics: Sendable {
     public let analyticsPreferenceStore: AnalyticsPreferenceStore
     nonisolated(unsafe) private let analyticsLogger: AnalyticsLogger.Type
     private let crashLogger: CrashLogger
-    private let workQueue = DispatchQueue(label: "ganalytics-work-queue")
     
     /// Additional parameters for the application
-    private var _additionalParameters = [String: any Sendable]()
-    public var additionalParameters: [String: any Sendable] {
-        get { workQueue.sync { _additionalParameters } }
-        set { workQueue.sync { _additionalParameters = newValue } }
-    }
+    public var additionalParameters: [String: any Sendable] = [:]
     
     init(analyticsPreferenceStore: AnalyticsPreferenceStore,
          analyticsLogger: AnalyticsLogger.Type,
@@ -70,10 +65,8 @@ public struct GAnalytics: Sendable {
     
     /// Merging `parameters` dictionary parameter with `additionalParameters` property
     private func mergeAdditionalParameters(_ parameters: [String: any Sendable]) -> [String: any Sendable] {
-        workQueue.sync {
-            _additionalParameters.merging(parameters) { lhs, _ in
-                lhs
-            }
+        additionalParameters.merging(parameters) { lhs, _ in
+            lhs
         }
     }
 }
@@ -94,19 +87,15 @@ extension GAnalytics: AnalyticsService {
         parameters[AnalyticsParameterScreenName] = screen.name
         parameters[AnalyticsParameterScreenClass] = screen.type.description
 
-        workQueue.sync {
-            analyticsLogger.logEvent(AnalyticsEventScreenView,
-                                     parameters: parameters)
-        }
+        analyticsLogger.logEvent(AnalyticsEventScreenView,
+                                 parameters: parameters)
     }
     
     /// Logs events accepting the event name and parameters in Firebase package.
     public func logEvent(_ event: LoggableEvent, parameters params: [String: any Sendable]) {
         let parameters = mergeAdditionalParameters(params)
 
-        workQueue.sync {
-            analyticsLogger.logEvent(event.name, parameters: parameters)
-        }
+        analyticsLogger.logEvent(event.name, parameters: parameters)
     }
     
     /// Logs crashes accepting an error in Firebase package.

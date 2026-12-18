@@ -14,21 +14,31 @@ final class MockLoggingServiceTests: XCTestCase {
         let type: TestScreenType = .welcome
     }
 
-    /*
-    func testAnalyticsService() {
+    func testAnalyticsService() async {
         let service = MockLoggingService()
-        service.logEvent(MockAnalyticsEvent.completedIDCheck, parameters: [:])
-        XCTAssertEqual(service.eventsLogged.count, 1)
-
+        service.logEvent(MockAnalyticsEvent.completedIDCheck, parameters: ["key": "value"])
         service.trackScreen(TestScreen(), parameters: [:])
-        XCTAssertEqual(service.screensVisited.count, 1)
-        
         service.logEvent(MockAnalyticsEvent.completedIDCheck)
-        XCTAssertEqual(service.eventsLogged.count, 2)
-        
         service.trackScreen(TestScreen(), parameters: [:])
-        XCTAssertEqual(service.screensVisited.count, 2)
-    }*/
+        service.finish()
+
+        var eventsLogged: [MockLogEvent] = []
+        for await event in service.eventsLogged {
+            eventsLogged.append(event)
+        }
+        var screensVisited: [MockScreenEvent] = []
+        for await screen in service.screensVisited {
+            screensVisited.append(screen)
+        }
+
+        XCTAssertEqual(screensVisited.count, 2)
+        XCTAssertEqual(eventsLogged.count, 2)
+        guard eventsLogged.count == 2 else { return }
+        XCTAssertEqual(eventsLogged.map(\.event.name), Array(repeating: MockAnalyticsEvent.completedIDCheck.name, count: 2))
+        XCTAssertEqual(eventsLogged[0].parameters["key"] as? String, "value")
+        // logEvent(_:) from the LoggingService extension forwards empty parameters
+        XCTAssertTrue(eventsLogged[1].parameters.isEmpty)
+    }
     
     func testTrackScreen() async {
         let service = MockLoggingService()

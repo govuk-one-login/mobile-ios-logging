@@ -18,6 +18,7 @@ let package = Package(
             url: "https://github.com/firebase/firebase-ios-sdk.git",
             exact: "13.3.0"
         ),
+        // TODO: update with new version once networking pull request is merged and a new release tagged.
         .package(
             url: "https://github.com/zzcgumn/mobile-ios-networking.git",
             branch: "feature/dcmaw-25483-swift-6"
