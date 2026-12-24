@@ -10,14 +10,14 @@ public typealias GAnalyticsV2 = GAnalytics
 ///
 /// An abstraction class for bringing Google Analytics (Firebase and Crashlytics) into the app from the Firebase package.
 /// To provide user-specific insights for logging app metrics and performance.
-public struct GAnalytics {
-    static var analyticsApp: AnalyticsApp.Type = FirebaseApp.self
+public struct GAnalytics: Sendable {
+    nonisolated(unsafe) static var analyticsApp: AnalyticsApp.Type = FirebaseApp.self
     public let analyticsPreferenceStore: AnalyticsPreferenceStore
     private let analyticsLogger: AnalyticsLogger.Type
     private let crashLogger: CrashLogger
     
     /// Additional parameters for the application
-    public var additionalParameters = [String: Any]()
+    public var additionalParameters: [String: any Sendable] = [:]
     
     init(analyticsPreferenceStore: AnalyticsPreferenceStore,
          analyticsLogger: AnalyticsLogger.Type,
@@ -64,7 +64,7 @@ public struct GAnalytics {
     }
     
     /// Merging `parameters` dictionary parameter with `additionalParameters` property
-    private func mergeAdditionalParameters(_ parameters: [String: Any]) -> [String: Any] {
+    private func mergeAdditionalParameters(_ parameters: [String: any Sendable]) -> [String: any Sendable] {
         additionalParameters.merging(parameters) { lhs, _ in
             lhs
         }
@@ -73,7 +73,7 @@ public struct GAnalytics {
 
 extension GAnalytics: AnalyticsService {
     public func addingAdditionalParameters(
-        _ additionalParameters: [String: Any]
+      _ additionalParameters: [String: any Sendable]
     ) -> Self {
         var newCopy = self
         newCopy.additionalParameters = self.mergeAdditionalParameters(additionalParameters)
@@ -81,19 +81,20 @@ extension GAnalytics: AnalyticsService {
     }
     
     public func trackScreen(_ screen: any LoggableScreen,
-                            parameters params: [String: Any]) {
+                            parameters params: [String: any Sendable]) {
         var parameters = mergeAdditionalParameters(params)
         
         parameters[AnalyticsParameterScreenName] = screen.name
         parameters[AnalyticsParameterScreenClass] = screen.type.description
-        
+
         analyticsLogger.logEvent(AnalyticsEventScreenView,
                                  parameters: parameters)
     }
     
     /// Logs events accepting the event name and parameters in Firebase package.
-    public func logEvent(_ event: LoggableEvent, parameters params: [String: Any]) {
+    public func logEvent(_ event: LoggableEvent, parameters params: [String: any Sendable]) {
         let parameters = mergeAdditionalParameters(params)
+
         analyticsLogger.logEvent(event.name, parameters: parameters)
     }
     
@@ -104,8 +105,9 @@ extension GAnalytics: AnalyticsService {
     
     public func logCrash(_ crash: Error) {
         let errorUserInfo = (crash as? CustomNSError)?.errorUserInfo ?? [:]
-        
-        let paramsToLog = additionalParameters.merging(errorUserInfo) { lhs, _ in
+        let localParams: [String: Any] = additionalParameters
+
+        let paramsToLog = localParams.merging(errorUserInfo) { lhs, _ in
             lhs
         }
 

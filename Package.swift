@@ -1,4 +1,4 @@
-// swift-tools-version: 5.6
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -16,11 +16,12 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/firebase/firebase-ios-sdk.git",
-            exact: "12.19.2"
+            exact: "13.3.0"
         ),
+        // TODO: update with new version once networking pull request is merged and a new release tagged.
         .package(
-            url: "https://github.com/govuk-one-login/mobile-ios-networking.git",
-            from: "4.3.0"
+            url: "https://github.com/zzcgumn/mobile-ios-networking.git",
+            branch: "feature/dcmaw-25483-swift-6"
         )
     ],
     targets: [

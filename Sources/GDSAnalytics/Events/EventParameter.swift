@@ -1,4 +1,4 @@
-public enum EventParameter: String {
+public enum EventParameter: String, Sendable {
     case text
     case type
     case response

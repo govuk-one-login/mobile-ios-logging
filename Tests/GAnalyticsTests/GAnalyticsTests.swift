@@ -74,7 +74,7 @@ extension GAnalyticsTests {
     func testConfiguration() {
         GAnalytics.configure()
         
-        XCTAssertTrue(app.calledConfigure)
+        XCTAssertTrue(app.state.calledConfigure)
     }
 }
 
@@ -85,7 +85,7 @@ extension GAnalyticsTests {
         
         sut.activate()
         
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, false)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, false)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
@@ -94,7 +94,7 @@ extension GAnalyticsTests {
         
         sut.activate()
         
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, false)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, false)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
@@ -103,7 +103,7 @@ extension GAnalyticsTests {
         
         sut.activate()
         
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, true)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, true)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
@@ -125,7 +125,7 @@ extension GAnalyticsTests {
         
         try await Task.sleep(seconds: 1)
         
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, true)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, true)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
@@ -141,8 +141,8 @@ extension GAnalyticsTests {
         
         try await Task.sleep(seconds: 1)
         
-        XCTAssertTrue(analyticsLogger.didResetAnalyticsData)
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, false)
+        XCTAssertTrue(analyticsLogger.state.didResetAnalyticsData)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, false)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
@@ -178,7 +178,7 @@ extension GAnalyticsTests {
                         parameters: ["additional_parameter": "testing"])
         
         XCTAssertEqual(
-            analyticsLogger.events,
+            analyticsLogger.state.events,
             [.init(name: "screen_view", parameters: [
                 "screen_name": "Welcome to GOV.UK One Login",
                 "screen_class": "WELCOME_SCREEN",
@@ -207,7 +207,7 @@ extension GAnalyticsTests {
         )
         
         XCTAssertEqual(
-            analyticsLogger.events,
+            analyticsLogger.state.events,
             [
                 .init(
                     name: "screen_view",
@@ -232,7 +232,7 @@ extension GAnalyticsTests {
                         parameters: ["additional_parameter": "testing"])
         
         XCTAssertEqual(
-            analyticsLogger.events,
+            analyticsLogger.state.events,
             [.init(name: "screen_view", parameters: [
                 "screen_name": "Welcome to GOV.UK One Login",
                 "screen_class": "WELCOME_SCREEN",
@@ -249,66 +249,77 @@ extension GAnalyticsTests {
         sut.logEvent(MyAppEvents.buttonPress)
         
         XCTAssertEqual(
-            analyticsLogger.events,
+            analyticsLogger.state.events,
             [.init(name: "buttonPress", parameters: [:])]
         )
     }
     
-    func testLogCrash() {
+    func testLogCrash() async {
         enum MyAppError: Error, Equatable {
             case unknownFailure
         }
         
         sut.logCrash(MyAppError.unknownFailure)
-        
-        XCTAssertEqual(crashLogger.errors.count, 1)
+        crashLogger.finish()
+        let errors = await crashLogger.loggedCrashes.reduce(into: []) { array, crash in
+            array.append(crash)
+        }.map { $0.error }
+
+        XCTAssertEqual(errors.count, 1)
         XCTAssertEqual(
-            crashLogger.errors.compactMap { $0 as? MyAppError },
+            errors.compactMap { $0 as? MyAppError },
             [MyAppError.unknownFailure]
         )
     }
     
-    func testLogCrashCustomNSError() {
+    func testLogCrashCustomNSError() async {
         let error = MockCustomNSError(kind: "testError1")
         
         sut.additionalParameters = ["additionalParameter": "param"]
         sut.logCrash(error)
-        
-        XCTAssertEqual(crashLogger.errors.count, 1)
-        XCTAssertEqual(crashLogger.loggedParams?["kind"] as? String, "testError1")
-        XCTAssertEqual(crashLogger.loggedParams?["testString"] as? String, "stringValue")
-        XCTAssertEqual(crashLogger.loggedParams?["testInt"] as? Int, 123)
-        
-        XCTAssertEqual(crashLogger.loggedParams?["additionalParameter"] as? String, "param")
+        crashLogger.finish()
+        let crashes = await crashLogger.loggedCrashes.reduce(into: []) { array, crash
+            in array.append(crash)
+        }
+
+        XCTAssertEqual(crashes.count, 1)
+        XCTAssertEqual(crashes.first?.params?["kind"] as? String, "testError1")
+        XCTAssertEqual(crashes.first?.params?["testString"] as? String, "stringValue")
+        XCTAssertEqual(crashes.first?.params?["testInt"] as? Int, 123)
+        XCTAssertEqual(crashes.first?.params?["additionalParameter"] as? String, "param")
     }
     
-    func testLogCrashCustomNSErrorNotOverwritingParam() {
+    func testLogCrashCustomNSErrorNotOverwritingParam() async {
         let error = MockCustomNSError(kind: "testError1")
         
         sut.additionalParameters = ["testString": "CorrectStringValue"]
         sut.logCrash(error)
-        
-        XCTAssertEqual(crashLogger.errors.count, 1)
-        XCTAssertEqual(crashLogger.loggedParams?["kind"] as? String, "testError1")
-        XCTAssertEqual(crashLogger.loggedParams?["testString"] as? String, "CorrectStringValue")
-        XCTAssertEqual(crashLogger.loggedParams?["testInt"] as? Int, 123)
-        
-        XCTAssertNotEqual(crashLogger.loggedParams?["testString"] as? String, "stringValue")
+        crashLogger.finish()
+        let crashes = await crashLogger.loggedCrashes.reduce(into: []) { array, crash in
+            array.append(crash)
+        }
+
+        XCTAssertEqual(crashes.count, 1)
+        XCTAssertEqual(crashes.first?.params?["kind"] as? String, "testError1")
+        XCTAssertEqual(crashes.first?.params?["testString"] as? String, "CorrectStringValue")
+        XCTAssertEqual(crashes.first?.params?["testInt"] as? Int, 123)
+
+        XCTAssertNotEqual(crashes.first?.params?["testString"] as? String, "stringValue")
     }
     
     func testGrantAnalyticsPermission() {
         sut.grantAnalyticsPermission()
         
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, true)
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, true)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
     
     func testDenyAnalyticsPermission() {
         sut.denyAnalyticsPermission()
         
-        XCTAssertTrue(analyticsLogger.didResetAnalyticsData)
-        
-        XCTAssertEqual(analyticsLogger.isAnalyticsCollectionEnabled, false)
+        XCTAssertTrue(analyticsLogger.state.didResetAnalyticsData)
+
+        XCTAssertEqual(analyticsLogger.state.isAnalyticsCollectionEnabled, false)
         XCTAssertEqual(crashLogger.isCollectionEnabled, true)
     }
 }

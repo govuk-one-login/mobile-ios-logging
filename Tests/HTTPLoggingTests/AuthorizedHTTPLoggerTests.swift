@@ -4,6 +4,17 @@ import MockNetworking
 @testable import Networking
 import XCTest
 
+final class Locked<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: Value
+    init(_ value: Value) { _value = value }
+
+    var value: Value {
+        get { lock.withLock { _value } }
+        set { lock.withLock { _value = newValue } }
+    }
+}
+
 struct MockAuthorizedRequestBody: Codable {
     struct MockSubType: Codable {
         let specialInfo: String
@@ -41,14 +52,15 @@ final class AuthorizedHTTPLoggerTests: XCTestCase {
     private var client: NetworkClient!
     private var configuration: URLSessionConfiguration!
     
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
+
         configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
         let mockTokenHolder = MockTokenHolder()
         client = NetworkClient(configuration: configuration)
-        client.authorizationProvider = mockTokenHolder
-        
+        await client.set(authorizationProvider: mockTokenHolder)
+
         sut = AuthorizedHTTPLogger(
             url: URL(string: "https://example.com/dev")!,
             networkClient: client,
@@ -141,15 +153,15 @@ extension AuthorizedHTTPLoggerTests {
         XCTAssertEqual(httpBody.subType.specialInfo, "special info")
     }
     
-    func test_TXMAEventLog_throwsError() throws {
-        var error: ServerError?
+    func test_TXMAEventLog_throwsError() async throws {
+        let error = Locked<ServerError?>(nil)
         
         sut = AuthorizedHTTPLogger(
             url: URL(string: "https://example.com/dev")!,
             networkClient: client,
             scope: "this.is.scoped",
             handleError: { receivedError in
-                error = receivedError as? ServerError
+                error.value = receivedError as? ServerError
             }
         )
         
@@ -160,14 +172,14 @@ extension AuthorizedHTTPLoggerTests {
         
         // WHEN a TXMA event is logged
         let requestBody = MockAuthorizedRequestBody()
-        sut.logEvent(requestBody: requestBody)
-        wait(for: [
+        await sut.logEvent(requestBody: requestBody)
+        await fulfillment(of: [
             XCTNSPredicateExpectation(predicate: .init(block: { _, _ in
                 MockURLProtocol.requests.count == 1
             }), object: nil)
         ], timeout: 3)
         
         // THEN a 401 error is received in response
-        XCTAssertEqual(error?.errorCode, 401)
+        XCTAssertEqual(error.value?.errorCode, 401)
     }
 }

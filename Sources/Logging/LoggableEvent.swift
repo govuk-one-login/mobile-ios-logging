@@ -1,7 +1,7 @@
 /// LoggingEvent
 ///
 /// A protocol for Types to hold a value for event logging.
-public protocol LoggableEvent {
+public protocol LoggableEvent: Sendable {
     var name: String { get }
 }
 

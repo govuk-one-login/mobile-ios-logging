@@ -1,13 +1,22 @@
+import Foundation
 import Logging
 
 final class MockPreferenceStore: AnalyticsPreferenceStore {
-    private(set) var subscribers = [AsyncStream<Bool>.Continuation]()
-    
-    var hasAcceptedAnalytics: Bool?
-    
+    let lock = NSLock()
+    private nonisolated(unsafe) var _subscribers = [AsyncStream<Bool>.Continuation]()
+    var subscribers: [AsyncStream<Bool>.Continuation] { lock.withLock { _subscribers } }
+
+    private nonisolated(unsafe) var _hasAcceptedAnalytics: Bool?
+    var hasAcceptedAnalytics: Bool? {
+        get { lock.withLock { _hasAcceptedAnalytics } }
+        set { lock.withLock { _hasAcceptedAnalytics = newValue} }
+    }
+
     func stream() -> AsyncStream<Bool> {
-        AsyncStream {
-            subscribers.append($0)
+        lock.withLock {
+            AsyncStream {
+                _subscribers.append($0)
+            }
         }
     }
 }

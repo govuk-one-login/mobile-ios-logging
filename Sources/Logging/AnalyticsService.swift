@@ -9,10 +9,10 @@ public typealias AnalyticsServiceV2 = AnalyticsService
 public protocol AnalyticsService: LoggingService {
     var analyticsPreferenceStore: AnalyticsPreferenceStore { get }
     
-    var additionalParameters: [String: Any] { get set }
-    func addingAdditionalParameters(_ additionalParameters: [String: Any]) -> Self
- 
-    func trackScreen(_ screen: any LoggableScreen, parameters: [String: Any])
+    var additionalParameters: [String: any Sendable] { get set }
+    func addingAdditionalParameters(_ additionalParameters: [String: any Sendable]) -> Self
+
+    func trackScreen(_ screen: any LoggableScreen, parameters: [String: any Sendable])
     
     func logCrash(_ crash: NSError)
     func logCrash(_ crash: Error)

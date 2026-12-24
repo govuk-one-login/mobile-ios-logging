@@ -1,13 +1,23 @@
+import Foundation
 @testable import GAnalytics
 
 final class MockApp: AnalyticsApp {
-    private(set) static var calledConfigure = false
-    
+    final class State: @unchecked Sendable {
+        let lock = NSLock()
+        var _calledConfigure = false
+        var calledConfigure: Bool {
+            get { lock.withLock { _calledConfigure } }
+            set { lock.withLock { _calledConfigure = newValue } }
+        }
+    }
+
+    @TaskLocal static var state = State()
+
     static func configure() {
-        calledConfigure = true
+        state.calledConfigure = true
     }
     
     static func reset() {
-        calledConfigure = false
+        state.calledConfigure = false
     }
 }

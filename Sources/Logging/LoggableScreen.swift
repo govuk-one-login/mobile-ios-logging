@@ -1,7 +1,7 @@
 @available(*, deprecated, renamed: "LoggableScreen")
 public typealias LoggableScreenV2 = LoggableScreen
 
-public protocol LoggableScreen {
+public protocol LoggableScreen: Sendable {
     associatedtype ScreenType: CustomStringConvertible
 
     var name: String { get }

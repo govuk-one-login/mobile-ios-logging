@@ -61,25 +61,22 @@ extension UserDefaultsPreferenceStoreTests {
 
 // MARK: - Subscribe to stream
 extension UserDefaultsPreferenceStoreTests {
-    func testSubscribeToExternalUpdates() {
-        let subscriptionExpectation = expectation(description: "Wait for test to subscribe")
-        
-        let resultExpectation = expectation(description: "Wait for result to be sent from stream")
-        resultExpectation.assertForOverFulfill = false
-        
-        Task {
-            subscriptionExpectation.fulfill()
-            
-            for await _ in sut.stream() {
-                resultExpectation.fulfill()
+    func testSubscribeToExternalUpdates() async {
+        let stream = sut.stream()
+        let received = expectation(description: "Stream emits true")
+
+        // Each write posts its own notification, so the stream may emit an
+        // intermediate `false` before `true`; only the final state matters.
+        let consumer = Task {
+            if await stream.first(where: { $0 }) == true {
+                received.fulfill()
             }
         }
-        
-        wait(for: [subscriptionExpectation], timeout: 3)
-        
+
         defaults.set(true, forKey: "hasAskedForAnalyticsPermissions")
         defaults.set(true, forKey: "hasAcceptedAnalytics")
-        
-        wait(for: [resultExpectation], timeout: 3)
+
+        await fulfillment(of: [received], timeout: 3)
+        consumer.cancel()
     }
 }
