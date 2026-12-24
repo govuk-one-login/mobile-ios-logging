@@ -20,8 +20,7 @@ public final class UserDefaultsPreferenceStore: AnalyticsPreferenceStore {
         
         // Should this be replaced by a key value observation on the
         // actual value? This fires if an unrelated UserDefaults
-        // value is updated.
-        // Martin Nygren, December 2026
+        // value is updated. December 2026
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(valueDidChange),
