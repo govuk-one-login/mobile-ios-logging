@@ -1,5 +1,5 @@
-@testable import GAnalytics
 import Foundation
+@testable import GAnalytics
 
 final class MockAnalyticsLogger: AnalyticsLogger {
     struct Event: Equatable {

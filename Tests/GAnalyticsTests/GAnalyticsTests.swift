@@ -261,9 +261,8 @@ extension GAnalyticsTests {
         
         sut.logCrash(MyAppError.unknownFailure)
         crashLogger.finish()
-        let errors = await crashLogger.loggedCrashes.reduce(into: []) {
-            array,
-            crash in array.append(crash)
+        let errors = await crashLogger.loggedCrashes.reduce(into: []) { array, crash in
+            array.append(crash)
         }.map { $0.error }
 
         XCTAssertEqual(errors.count, 1)
@@ -279,9 +278,8 @@ extension GAnalyticsTests {
         sut.additionalParameters = ["additionalParameter": "param"]
         sut.logCrash(error)
         crashLogger.finish()
-        let crashes = await crashLogger.loggedCrashes.reduce(into: []) {
-            array,
-            crash in array.append(crash)
+        let crashes = await crashLogger.loggedCrashes.reduce(into: []) { array, crash
+            in array.append(crash)
         }
 
         XCTAssertEqual(crashes.count, 1)
@@ -297,9 +295,8 @@ extension GAnalyticsTests {
         sut.additionalParameters = ["testString": "CorrectStringValue"]
         sut.logCrash(error)
         crashLogger.finish()
-        let crashes = await crashLogger.loggedCrashes.reduce(into: []) {
-            array,
-            crash in array.append(crash)
+        let crashes = await crashLogger.loggedCrashes.reduce(into: []) { array, crash in
+            array.append(crash)
         }
 
         XCTAssertEqual(crashes.count, 1)
